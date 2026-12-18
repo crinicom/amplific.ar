@@ -5,7 +5,9 @@ import {
   CheckCircle2,
   Coffee,
   Copy,
+  ExternalLink,
   MapPin,
+  MessageCircle,
   RotateCcw,
 } from 'lucide-react';
 import { PainOption } from '../data/consultingData';
@@ -34,6 +36,28 @@ interface SubmittedLead {
 }
 
 const STORAGE_KEY = 'amplificar_last_lead_v1';
+const WHATSAPP_NUMBER = '543756415808';
+
+function buildSummaryText(lead: Omit<SubmittedLead, 'submittedAt'>): string {
+  return [
+    'Hola! Quiero solicitar un Café Estratégico en Amplific.AR.',
+    '',
+    `• Nombre: ${lead.nombre}`,
+    `• Empresa / Rubro: ${lead.empresa}`,
+    `• Ubicación: ${lead.ciudad}`,
+    `• Contacto: ${lead.contacto}`,
+    `• Principal dolor actual: ${lead.dolor}`,
+    `• Modalidad de interés: ${lead.modalidad}`,
+    lead.detalle ? `• Contexto: ${lead.detalle}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+function buildWhatsAppUrl(lead: Omit<SubmittedLead, 'submittedAt'>): string {
+  const message = encodeURIComponent(buildSummaryText(lead));
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
+}
 
 export default function ContactSection({
   preselectedPain,
@@ -116,6 +140,15 @@ export default function ContactSection({
     }
 
     setSubmittedLead(payload);
+
+    const waUrl = buildWhatsAppUrl(payload);
+    const link = document.createElement('a');
+    link.href = waUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   const handleReset = () => {
@@ -131,18 +164,7 @@ export default function ContactSection({
 
   const handleCopySummary = async () => {
     if (!submittedLead) return;
-    const summaryText = [
-      `Solicitud Café Estratégico — Amplific.AR`,
-      `Nombre: ${submittedLead.nombre}`,
-      `Empresa / Rubro: ${submittedLead.empresa}`,
-      `Ubicación: ${submittedLead.ciudad}`,
-      `Contacto: ${submittedLead.contacto}`,
-      `Principal dolor actual: ${submittedLead.dolor}`,
-      `Modalidad de interés: ${submittedLead.modalidad}`,
-      submittedLead.detalle ? `Contexto: ${submittedLead.detalle}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
+    const summaryText = buildSummaryText(submittedLead);
 
     try {
       await navigator.clipboard.writeText(summaryText);
@@ -431,6 +453,17 @@ export default function ContactSection({
                   </div>
 
                   <div className="mt-6 flex flex-wrap items-center gap-3">
+                    <a
+                      href={buildWhatsAppUrl(submittedLead)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0F1E36] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#162B4D] whitespace-nowrap shrink-0"
+                    >
+                      <MessageCircle className="h-4 w-4 text-[#06B6D4]" />
+                      <span>Abrir resumen en WhatsApp</span>
+                      <ExternalLink className="h-3.5 w-3.5 opacity-80" />
+                    </a>
+
                     <button
                       type="button"
                       onClick={handleCopySummary}
@@ -444,7 +477,7 @@ export default function ContactSection({
                       ) : (
                         <>
                           <Copy className="h-4 w-4" />
-                          <span>Copiar resumen de solicitud</span>
+                          <span>Copiar resumen</span>
                         </>
                       )}
                     </button>
